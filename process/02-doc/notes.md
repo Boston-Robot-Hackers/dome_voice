@@ -33,7 +33,7 @@ ran with them, because its YAML replaced the table. They are the starting point 
 
 - **Core library (no ROS):** `runtime.py` (config, mic, wake detection with muting, Vosk capture), `utterance_capture.py` (the LLM path's capture), `llm_turn.py` (Claude with intent tools), `intent_mapper.py` (the command table), `turn_recorder.py`, `audio_feedback.py`.
 - **ROS nodes:** `voice_input` (either path, by `command_path`), `speech_output` (Piper, `/voice/speaking`), and `llm_node` on the VM.
-- **Launches:** `launch/robot.launch.py` (robot) and `launch/remote.launch.py` (VM), included by dome2's `robot.launch.py` and `remote.launch.py` as `voice`.
+- **Launches:** `launch/robot.launch.py` (robot) and `launch/remote.launch.py` (VM), included by dome2's `pad.launch.py` (and `--voice True` on `explore` and `semantic`) and `station.launch.py`.
 
 ## Recording turns
 

@@ -8,7 +8,7 @@
 #
 # Usage:
 #   bl dome_voice robot.launch.py
-#   bl dome2 robot.launch.py --options "d vo"            # via dome2's "voice" subsystem
+#   bl dome2 pad.launch.py                               # via dome2, with control and the pad
 """Start the voice nodes: `voice_input` and `speech_output`.
 
 Both get the installed `config/voice.yaml` as their `config` parameter.

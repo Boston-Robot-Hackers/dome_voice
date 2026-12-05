@@ -19,8 +19,8 @@ not run on the robot.** Written on the Mac; the session moves to the Pi now.
   2. Run the unit tests with real ROS:
      `cd ~/ros2_ws/src/dome_voice && /usr/bin/python3 -m pytest test/test_piper_server.py test/test_speech_output_node.py`
      (they passed on the Mac with ROS faked; 41 tests).
-  3. `bl dome2 robot.launch.py --options "d c vo p"`; on the VM
-     `bl dome2 remote.launch.py --options "vo p"`.
+  3. `bl dome2 base.launch.py`, then `bl dome2 pad.launch.py`; on the VM
+     `bl dome2 station.launch.py`.
   4. **TF15.2:** press dome_pad's Status 5 times; time press → first sound
      (expect ~1.0 s on the first press, ~0.1 s on repeats from the cache;
      it was ~2 s). Send a joke (Joke key) and check it starts after its

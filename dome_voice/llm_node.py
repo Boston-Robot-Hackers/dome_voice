@@ -22,7 +22,7 @@ queue up in order. Parameters: `persona` (required, the persona file),
 `whisper_model` (default `base.en`), `model` (default Claude Haiku).
 
 bl dome_voice remote.launch.py
-    bl dome2 remote.launch.py --options "vi vo"       # with the map view
+    bl dome2 station.launch.py                        # with the map view
 """
 
 import json

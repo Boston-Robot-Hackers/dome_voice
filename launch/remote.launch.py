@@ -8,7 +8,7 @@
 #
 # Usage:
 #   bl dome_voice remote.launch.py
-#   bl dome2 remote.launch.py --options "vi vo"        # via dome2's "voice" subsystem
+#   bl dome2 station.launch.py                         # via dome2, with the map view
 """Start `llm_node`: Whisper and Claude for the LLM command path (F14).
 
 It gets the installed `config/llm_persona.md` as its `persona` parameter. To
