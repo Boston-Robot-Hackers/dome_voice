@@ -43,6 +43,9 @@ not run on the robot.** Written on the Mac; the session moves to the Pi now.
 
 ### Next
 
+**Not in order.** The order across DOME packages is dome2's
+`stack/backlog-rank.md`; `make -C ~/ros2_ws/src/dome2 backlog` prints it.
+
 - **F14:** TF14.3 offline message, TF14.4 train "hey robbie", TF14.5 tests and latency, TF14.6 docs.
 - **Then, suggested order:** F03 → F05 → F07 → F11 → F10 → F06 → F09 → F08.
 
