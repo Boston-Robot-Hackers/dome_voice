@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # setup — ament_python packaging for dome_voice
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-08
 # Open Source Under MIT license
 
 from setuptools import find_packages, setup
@@ -27,6 +27,8 @@ setup(
         ),
     ],
     install_requires=["setuptools"],
+    # colcon test runs pytest only if it is declared here.
+    extras_require={"test": ["pytest"]},
     zip_safe=True,
     maintainer="pitosalas",
     maintainer_email="pitosalas@gmail.com",
