@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_speech_output_node — tests for the announcement-to-speech node
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import json
@@ -11,12 +11,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
-from dome_control.announcement_contract import (
-    PRIORITY_CHITCHAT,
-    PRIORITY_QUERY_REPLY,
-    Announcement,
-    make_announcement_msg,
-)
+from dome_voice_msgs.msg import Announcement
 
 from dome_voice.piper_server import SpeechCache
 from dome_voice.speech_output_node import (
@@ -43,50 +38,15 @@ def _make_node():
         return SpeechOutputNode, node
 
 
-def test_parse_announcement_payload_json():
-    payload = json.dumps(
-        {
-            "text": "I see a can",
-            "priority": PRIORITY_QUERY_REPLY,
-            "source": "behavior_manager",
-        }
-    )
-    parsed = Announcement.from_payload(payload)
-    assert parsed == Announcement(
-        text="I see a can",
-        priority=PRIORITY_QUERY_REPLY,
-        source="behavior_manager",
-    )
-
-
-def test_parse_announcement_payload_plain_text():
-    parsed = Announcement.from_payload("hello robot")
-    assert parsed == Announcement(
-        text="hello robot",
-        priority=PRIORITY_CHITCHAT,
-        source="unknown",
-    )
-
-
-def test_parse_announcement_payload_empty_text():
-    parsed = Announcement.from_payload("   ")
-    assert parsed.text == ""
-
-
 def test_on_announcement_calls_speak_text():
     SpeechOutputNode, node = _make_node()
-    msg = make_announcement_msg(
-        "hello there",
-        priority=PRIORITY_QUERY_REPLY,
-        source="test",
-    )
-    SpeechOutputNode.on_announcement(node, msg)
+    SpeechOutputNode.on_announcement(node, Announcement(text=" hello there "))
     node.speak_text.assert_called_once_with("hello there")
 
 
 def test_on_announcement_ignores_empty():
     SpeechOutputNode, node = _make_node()
-    msg = make_announcement_msg("   ")
+    msg = Announcement(text="   ")
     SpeechOutputNode.on_announcement(node, msg)
     node.speak_text.assert_not_called()
 
@@ -335,7 +295,7 @@ def test_on_announcement_publishes_speaking_around_speech():
     node.speak_text.side_effect = lambda _text: states_at_speech.append(
         speaking_states(node)
     )
-    msg = make_announcement_msg("hello", priority=PRIORITY_QUERY_REPLY, source="t")
+    msg = Announcement(text="hello")
     SpeechOutputNode.on_announcement(node, msg)
     assert states_at_speech == [[True]]
     assert speaking_states(node) == [True, False]
@@ -344,13 +304,13 @@ def test_on_announcement_publishes_speaking_around_speech():
 def test_on_announcement_clears_speaking_when_speech_fails():
     SpeechOutputNode, node = _make_node()
     node.speak_text.side_effect = RuntimeError("aplay failed")
-    msg = make_announcement_msg("hello", priority=PRIORITY_QUERY_REPLY, source="t")
+    msg = Announcement(text="hello")
     SpeechOutputNode.on_announcement(node, msg)
     assert speaking_states(node) == [True, False]
 
 
 def test_empty_announcement_publishes_no_speaking():
     SpeechOutputNode, node = _make_node()
-    msg = make_announcement_msg("  ", priority=PRIORITY_QUERY_REPLY, source="t")
+    msg = Announcement(text="  ")
     SpeechOutputNode.on_announcement(node, msg)
     assert speaking_states(node) == []

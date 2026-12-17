@@ -50,3 +50,8 @@ suggest checking it in person. I'll stop resending the request for now.", intent
 With fix 1, send "What's your status?" on `/voice/llm_text` ten times in a
 row (`ros2 topic pub --once` in a loop) and check that every turn publishes
 `get_status`.
+
+## Triage (2026-12-12): deferred
+
+Still current: `TOOL_RESULT_TEXT` is unchanged. Voice work is low in the
+ranking, and dome_pad already works around it. Fix 1 is still the first try.

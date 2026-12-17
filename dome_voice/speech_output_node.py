@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # speech_output_node — ROS2 node: speak each /announcement via Piper and ALSA
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-11-19
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """Speaks each `/announcement` through Piper and ALSA, with `/voice/speaking`
 true for the duration.
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 import rclpy
-from dome_control.announcement_contract import Announcement, AnnouncementMsg
+from dome_voice_msgs.msg import Announcement
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import Bool
@@ -93,7 +93,7 @@ class SpeechOutputNode(Node):
     def __init__(self):
         super().__init__("speech_output")
         self.announcement_sub = self.create_subscription(
-            AnnouncementMsg, "/announcement", self.on_announcement, 10
+            Announcement, "/announcement", self.on_announcement, 10
         )
         self.speaking_pub = self.create_publisher(Bool, "/voice/speaking", 10)
         config = self.config_path()
@@ -126,20 +126,20 @@ class SpeechOutputNode(Node):
             )
         return path
 
-    def on_announcement(self, msg: AnnouncementMsg) -> None:
-        announcement = Announcement.from_msg(msg)
-        if not announcement.text:
-            self.get_logger().debug("Ignoring empty announcement payload")
+    def on_announcement(self, announcement: Announcement) -> None:
+        text = announcement.text.strip()
+        if not text:
+            self.get_logger().debug("Ignoring an empty announcement")
             return
 
         # Listeners mute their wake word while this is true, so the robot
         # doesn't hear itself and their beeps don't fight speech for the card.
         self.speaking_pub.publish(Bool(data=True))
         try:
-            self.speak_text(announcement.text)
+            self.speak_text(text)
             self.get_logger().info(
                 f"Spoken announcement ({announcement.priority}) from "
-                f"{announcement.source}: {announcement.text}"
+                f"{announcement.source}: {text}"
             )
         except (
             RuntimeError,

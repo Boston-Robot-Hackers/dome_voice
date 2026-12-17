@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # voice_input_node — ROS2 node: wake word, then a command by fixed grammar or by LLM.
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """`command_path` in the voice YAML picks what happens after the wake word:
 
@@ -26,11 +26,7 @@ import threading
 
 import numpy as np
 import rclpy
-from dome_control.announcement_contract import (
-    PRIORITY_QUERY_REPLY,
-    AnnouncementMsg,
-    make_announcement_msg,
-)
+from dome_voice_msgs.msg import Announcement
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import Bool, String, UInt8MultiArray
@@ -61,9 +57,7 @@ class VoiceInputNode(Node):
             self.utterance_pub = self.create_publisher(
                 UInt8MultiArray, "/voice/utterance", 10
             )
-            self.announce_pub = self.create_publisher(
-                AnnouncementMsg, "/announcement", 10
-            )
+            self.announce_pub = self.create_publisher(Announcement, "/announcement", 10)
             self.create_subscription(String, "/voice/llm_reply", self.on_llm_reply, 10)
 
     def on_speaking(self, msg: Bool) -> None:
@@ -75,7 +69,11 @@ class VoiceInputNode(Node):
             return
         self.get_logger().info(f"LLM reply: {msg.data!r}")
         self.announce_pub.publish(
-            make_announcement_msg(msg.data, priority=PRIORITY_QUERY_REPLY, source="llm")
+            Announcement(
+                text=msg.data,
+                priority=Announcement.PRIORITY_QUERY_REPLY,
+                source="llm",
+            )
         )
 
     def play_beep(self, kind: str, device_index: int) -> None:

@@ -2,7 +2,15 @@
 
 ## Open
 
-### Pick up here (2026-11-22): moving to the Pi, F15 to test there
+### Status when we left off (2026-12-17)
+
+- **This package no longer uses dome_control** (dome2's TF23.1): announcements are
+  `dome_voice_msgs/Announcement` directly. Not yet heard on the robot: rebuild,
+  then check one spoken announcement.
+- **Coming in dome2's TF23.4:** `/intent` becomes a typed message.
+- Still first here: F15's robot test, below.
+
+### F15, to test on the Pi (2026-11-22)
 
 **F15 (speech starts sooner) is coded, committed and unit-tested, but has
 not run on the robot.** Written on the Mac; the session moves to the Pi now.
@@ -31,7 +39,7 @@ not run on the robot.** Written on the Mac; the session moves to the Pi now.
   updates took 40-300 ms on 2026-11-22, with the old speech code). Check
   with `top` whether they line up with Piper synthesising. If so, run
   Piper under `nice` (literate 04, observation 3).
-- **Also new:** I03, the LLM giving up on repeated status questions
+- **I03 (deferred 2026-12-12):** the LLM giving up on repeated status questions
   (found via dome_pad; dome_pad now sends `get_status` itself).
 
 ### Before that (2026-11-20)

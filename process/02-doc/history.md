@@ -2,6 +2,11 @@
 
 Completed work moved out of `current.md`, newest first.
 
+## 2026-12-17 — dome_control dependency removed
+
+- Both voice nodes use `dome_voice_msgs/Announcement` directly; the JSON and
+  plain-text announcement parsing went with dome_control's wrapper (dome2 F23).
+
 ## 2026-11-20 — LLM command path on the robot; F04; F12 closed; kit sync
 
 - **F12 closed with a go:** 8 live exchanges, STT 0.3 s, Haiku 0.7–1.1 s. Findings are in F12.
