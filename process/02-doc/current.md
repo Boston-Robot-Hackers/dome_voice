@@ -7,6 +7,9 @@
 - **This package no longer uses dome_control** (dome2's TF23.1): announcements are
   `dome_voice_msgs/Announcement` directly. Not yet heard on the robot: rebuild,
   then check one spoken announcement.
+- **I05 closed:** an empty reply from Claude no longer stops `llm_node`.
+- **I04 to check (user):** unplug the microphone while `voice_input` runs; the log should
+  name the cause.
 - **Coming in dome2's TF23.4:** `/intent` becomes a typed message.
 - Still first here: F15's robot test, below.
 

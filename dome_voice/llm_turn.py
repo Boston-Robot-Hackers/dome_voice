@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # llm_turn — ROS-free core of the LLM path: audio decoding and the chat with Claude
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """`Conversation.ask` takes one transcript (or text a program sent) and returns
 an `LlmTurn`: the text to speak, possibly empty, and the `/intent` dicts that
@@ -110,6 +110,10 @@ def reply_text(response: Any) -> str:
     return " ".join(text.strip() for text in texts).strip()
 
 
+class EmptyReply(RuntimeError):
+    """Claude answered with no text and no tool call."""
+
+
 class Conversation:
     """The chat with Claude: one user message in, an `LlmTurn` out."""
 
@@ -125,7 +129,8 @@ class Conversation:
         """Send `user_text` with the history; return what to speak and publish.
 
         The history only grows when a turn succeeds, so a failed or refused
-        request leaves it as it was. API errors propagate.
+        request leaves it as it was. API errors propagate; an answer with
+        nothing in it raises EmptyReply.
         """
         stamped = f"[{now:%A %H:%M}] {user_text}"
         content = [*self.pending_results, {"type": "text", "text": stamped}]
@@ -143,7 +148,7 @@ class Conversation:
         calls = [block for block in response.content if block.type == "tool_use"]
         turn = LlmTurn(reply_text(response), [self.intent(call) for call in calls])
         if not turn.reply and not turn.intents:
-            raise RuntimeError(
+            raise EmptyReply(
                 f"Claude returned no text and no tool call "
                 f"(stop_reason={response.stop_reason})"
             )

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # runtime — ROS-free voice pipeline: wake detection, STT, and turn capture.
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import argparse
@@ -12,11 +12,12 @@ import json
 import math
 import os
 import subprocess
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import IO, Any, Literal
 
 import numpy as np
 import yaml
@@ -28,6 +29,7 @@ from dome_voice.turn_recorder import RATE, TurnRecorder, stereo_to_mono
 CHUNK = 1280
 WAKE_SKIP_CHUNKS = 2  # wake word tail and aplay start-up, on top of the beep itself
 FLOOR_MAX_DBFS = -25.0
+ARECORD_EXIT_S = 2.0  # its output has ended, so it is already on its way out
 
 VOSK_MODEL_PATHS = {
     "small": "~/models/vosk-model-small-en-us-0.15",
@@ -255,6 +257,10 @@ class LiveBandpass:
         return np.clip(x, -32768, 32767).astype(np.int16)
 
 
+class MicrophoneLost(RuntimeError):
+    """`arecord` stopped by itself, so nothing more will be heard."""
+
+
 class VoiceRuntime:
     """Production voice loop with no ROS imports."""
 
@@ -278,6 +284,7 @@ class VoiceRuntime:
         self.live_filter = make_live_filter(self.config)
         self.recorder: TurnRecorder | None = None
         self._arecord_process = None
+        self.arecord_log = None
 
     def next_turn(
         self,
@@ -328,9 +335,12 @@ class VoiceRuntime:
         timeout_s: float | None,
         is_muted_fn: Callable[[], bool],
     ) -> dict[str, Any]:
-        """Open the mic and models if needed, then wait for the wake word."""
+        """Open the mic and models if needed, then wait for the wake word.
+
+        Raises MicrophoneLost when the wait ended because the mic did.
+        """
         self._ensure_ready()
-        return wait_for_wake(
+        wake = wait_for_wake(
             self.stream,
             self.wake_model,
             self.wake_key,
@@ -342,17 +352,33 @@ class VoiceRuntime:
             cooldown_s=self.config.wake_cooldown_secs,
             is_muted_fn=is_muted_fn,
         )
+        if wake["has_stream_ended"] and ok_fn():
+            raise MicrophoneLost(self.mic_error())
+        return wake
+
+    def mic_error(self) -> str:
+        """Why `arecord` stopped, in its own words."""
+        proc = self._arecord_process
+        if proc is None:
+            return "the audio stream ended"
+        code = proc.wait(timeout=ARECORD_EXIT_S)
+        self.arecord_log.seek(0)
+        lines = self.arecord_log.read().decode(errors="replace").split("\n")
+        reason = next((line for line in reversed(lines) if line.strip()), "no message")
+        return f"arecord ended ({code}): {reason}"
 
     def close(self) -> None:
         if self._arecord_process is not None:
             _terminate_process(self._arecord_process)
             self._arecord_process = None
+            self.arecord_log.close()
         self.stream = None
         self.recorder = None
 
     def _ensure_ready(self) -> None:
         if self.stream is None:
-            proc = open_arecord(self.config.capture_card)
+            self.arecord_log = tempfile.TemporaryFile()
+            proc = open_arecord(self.config.capture_card, self.arecord_log)
             if proc.stdout is None:
                 raise RuntimeError("arecord stdout unavailable")
             self.stream = proc.stdout
@@ -508,7 +534,13 @@ def clean_transcript(text: str, wake_word: str) -> str:
     return text
 
 
-def open_arecord(card: int) -> subprocess.Popen:
+def open_arecord(card: int, log_file: IO[bytes]) -> subprocess.Popen:
+    """Record from `card`; what arecord has to say goes to `log_file`.
+
+    A file, not a pipe: nobody reads it while recording, and a full pipe would
+    stop arecord. Its own session, so a Ctrl-C in the terminal reaches only us
+    and a normal stop does not look like a lost microphone.
+    """
     return subprocess.Popen(
         [
             "arecord",
@@ -523,8 +555,9 @@ def open_arecord(card: int) -> subprocess.Popen:
             "2",
         ],
         stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
+        stderr=log_file,
         bufsize=CHUNK * 4,
+        start_new_session=True,
     )
 
 
@@ -558,9 +591,11 @@ def wake_result(
     elapsed_s: float,
     scores: list[float],
     noise_window: collections.deque,
+    has_stream_ended: bool = False,
 ) -> dict[str, Any]:
     return {
         "wake_hit": is_hit,
+        "has_stream_ended": has_stream_ended,
         "score": round(score, 6),
         "chunks": chunks,
         "elapsed_ms": round(elapsed_s * 1000),
@@ -591,13 +626,15 @@ def wait_for_wake(
     if cooldown_s > 0 and not drain_mic(
         stream, wake_model, live_filter, ok_fn, time_fn, cooldown_s
     ):
-        return wake_result(False, 0.0, 0, 0.0, [], collections.deque(maxlen=50))
+        nothing_heard = collections.deque(maxlen=50)
+        return wake_result(False, 0.0, 0, 0.0, [], nothing_heard, True)
 
     noise_window: collections.deque[float] = collections.deque(maxlen=50)
     scores: list[float] = []
     wake_hits = 0
     chunks = 0
     was_muted = False
+    has_stream_ended = False
     start = time_fn()
 
     while ok_fn():
@@ -605,6 +642,7 @@ def wait_for_wake(
             break
         chunk = read_mono_chunk(stream, CHUNK, live_filter)
         if chunk is None:
+            has_stream_ended = True
             break
         chunks += 1
         if is_muted_fn():
@@ -616,6 +654,7 @@ def wait_for_wake(
             if not drain_mic(
                 stream, wake_model, live_filter, ok_fn, time_fn, cooldown_s
             ):
+                has_stream_ended = True
                 break
             continue
         score = float(wake_model.predict(chunk).get(wake_key, 0.0))
@@ -632,7 +671,10 @@ def wait_for_wake(
                 True, score, chunks, time_fn() - start, scores, noise_window
             )
 
-    return wake_result(False, 0.0, chunks, time_fn() - start, scores, noise_window)
+    elapsed_s = time_fn() - start
+    return wake_result(
+        False, 0.0, chunks, elapsed_s, scores, noise_window, has_stream_ended
+    )
 
 
 def secs_to_chunks(secs: float) -> int:

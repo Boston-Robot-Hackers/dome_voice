@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # llm_node — VM side of the LLM path: speech or text → Claude → /intent and a reply
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """Inputs:
 - `/voice/utterance` (`std_msgs/UInt8MultiArray`): 16 kHz int16 mono PCM from
@@ -37,10 +37,17 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String, UInt8MultiArray
 
-from dome_voice.llm_turn import MODEL, Conversation, load_persona, pcm_to_float
+from dome_voice.llm_turn import (
+    MODEL,
+    Conversation,
+    EmptyReply,
+    load_persona,
+    pcm_to_float,
+)
 from dome_voice.turn_recorder import RATE
 
 NOT_HEARD_REPLY = "Sorry, I didn't catch that."
+NO_ANSWER_REPLY = "Sorry, I have no answer to that. Please ask again."
 API_ERROR_REPLY = "Sorry, I couldn't reach my brain just now."
 
 
@@ -100,6 +107,10 @@ class LlmNode(Node):
         except anthropic.APIError as error:
             log.error(f"Claude request failed: {error}")
             self.publish_reply(API_ERROR_REPLY)
+            return
+        except EmptyReply as error:
+            log.error(str(error))
+            self.publish_reply(NO_ANSWER_REPLY)
             return
         log.info(
             f"Reply (LLM {time.monotonic() - llm_start:.1f} s): {turn.reply!r}, "

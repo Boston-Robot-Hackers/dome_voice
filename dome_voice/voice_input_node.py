@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # voice_input_node — ROS2 node: wake word, then a command by fixed grammar or by LLM.
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-20
 # Updated: 2026-12-17
 # Open Source Under MIT license
@@ -22,6 +22,7 @@ itself and its beeps never fight speech for the sound card.
 import array
 import json
 import os
+import sys
 import threading
 
 import numpy as np
@@ -38,6 +39,7 @@ from dome_voice import (
     beep,
     load_voice_runtime_config,
 )
+from dome_voice.runtime import MicrophoneLost
 from dome_voice.turn_recorder import RATE
 from dome_voice.utterance_capture import VoiceUtterance, next_utterance
 
@@ -186,7 +188,7 @@ def run_llm_turn(node, runtime, on_wake, device_index: int) -> bool:
     return True
 
 
-def main():
+def main() -> int:
     rclpy.init()
     node = VoiceInputNode()
     executor = spin_in_background(node)
@@ -212,7 +214,10 @@ def main():
         )
         while rclpy.ok() and run_turn(node, runtime, on_wake, device_index):
             node.publish_state("IDLE")
-
+        return 0
+    except MicrophoneLost as error:
+        node.get_logger().error(f"The microphone is gone, so voice stops: {error}")
+        return 1
     finally:
         runtime.close()
         executor.shutdown()
@@ -222,4 +227,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

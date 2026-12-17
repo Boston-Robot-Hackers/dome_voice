@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_utterance_capture — tests for the LLM path's capture-until-silence and its turn.
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import collections
@@ -137,6 +137,9 @@ def test_next_utterance_with_no_speech_has_no_pcm():
 def test_next_utterance_without_wake_skips_on_wake():
     runtime = llm_runtime([LOUD] * 5, wake_score=0.0)
     wakes = []
-    utterance = next_utterance(runtime, lambda: True, wakes.append, lambda: False)
+    answers = iter([True] * 3)  # then told to stop
+    utterance = next_utterance(
+        runtime, lambda: next(answers, False), wakes.append, lambda: False
+    )
     assert utterance.is_woken is False
     assert wakes == []

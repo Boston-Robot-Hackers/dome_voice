@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_llm_turn — tests for the LLM path's audio decoding, tools and conversation
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 from datetime import datetime
@@ -16,6 +16,7 @@ from dome_voice.llm_turn import (
     INTENT_TOOLS,
     REFUSAL_REPLY,
     Conversation,
+    EmptyReply,
     LlmTurn,
     intent_tools,
     load_persona,
@@ -163,5 +164,5 @@ def test_refusal_gives_fixed_reply_and_no_history():
 
 def test_no_text_and_no_tool_raises():
     conversation, _ = conversation_with(response(stop_reason="max_tokens"))
-    with pytest.raises(RuntimeError, match="max_tokens"):
+    with pytest.raises(EmptyReply, match="max_tokens"):
         conversation.ask("hi", NOW)

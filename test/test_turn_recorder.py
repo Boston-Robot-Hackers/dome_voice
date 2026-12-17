@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_turn_recorder — tests for recording each voice turn to WAV + JSON.
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import json
@@ -14,7 +14,13 @@ import numpy as np
 import pytest
 from test_voice_runtime import FakeStream, FakeVosk, FakeWakeModel, stereo_chunk
 
-from dome_voice.runtime import CHUNK, RATE, VoiceRuntime, load_voice_runtime_config
+from dome_voice.runtime import (
+    CHUNK,
+    RATE,
+    MicrophoneLost,
+    VoiceRuntime,
+    load_voice_runtime_config,
+)
 from dome_voice.turn_recorder import PREROLL_SECS, TurnRecorder
 
 
@@ -100,9 +106,9 @@ def test_no_record_dir_writes_nothing(tmp_path):
 def test_missed_wake_writes_nothing(tmp_path):
     runtime, _ = recording_runtime([stereo_chunk(10)] * 3, [0.0] * 3, tmp_path)
 
-    turn = runtime.next_turn()
+    with pytest.raises(MicrophoneLost):  # the fake stream runs out
+        runtime.next_turn()
 
-    assert turn.empty
     assert list(tmp_path.glob("*.wav")) == []
 
 

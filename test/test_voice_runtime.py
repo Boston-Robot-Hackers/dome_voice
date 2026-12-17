@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 # test_voice_runtime — tests for wake detection, muting and command capture
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import collections
 import json
+import subprocess
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from dome_voice.intent_mapper import command_words
 from dome_voice.runtime import (
     CHUNK,
     LiveBandpass,
+    MicrophoneLost,
     VoiceRuntime,
     apply_gain,
     capture_command,
@@ -411,6 +414,60 @@ def test_voice_runtime_next_turn_passes_mute_through():
         stt_model=object(),
         time_fn=lambda: 0.0,
     )
-    turn = runtime.next_turn(is_muted_fn=lambda: True)
-    assert turn.empty is True
+    with pytest.raises(MicrophoneLost):  # the fake stream runs out
+        runtime.next_turn(is_muted_fn=lambda: True)
     assert model.predictions == 0
+
+
+# --- I04: a microphone that stops is a failure, not a quiet end ---
+
+
+@pytest.mark.parametrize("cooldown_s", [0.0, 1.0])
+def test_a_stream_that_ends_by_itself_is_a_lost_microphone(cooldown_s):
+    cfg = replace(load_voice_runtime_config(), wake_cooldown_secs=cooldown_s)
+    runtime = VoiceRuntime(
+        cfg,
+        stream=FakeStream([]),
+        wake_model=CountingWakeModel(),
+        wake_key="alexa",
+        vosk_module=FakeVosk(""),
+        stt_model=object(),
+        time_fn=lambda: 0.0,
+    )
+    with pytest.raises(MicrophoneLost):
+        runtime.next_turn()
+
+
+def test_a_stream_that_ends_at_shutdown_is_not():
+    answers = iter([True, False])  # still running, then told to stop
+    runtime = VoiceRuntime(
+        replace(load_voice_runtime_config(), wake_cooldown_secs=0.0),
+        stream=FakeStream([]),
+        wake_model=CountingWakeModel(),
+        wake_key="alexa",
+        vosk_module=FakeVosk(""),
+        stt_model=object(),
+        time_fn=lambda: 0.0,
+    )
+    assert runtime.next_turn(ok_fn=lambda: next(answers, False)).empty is True
+
+
+def test_the_error_carries_what_arecord_said(monkeypatch):
+    def failing_arecord(_card, log_file):
+        return subprocess.Popen(
+            ["sh", "-c", "echo device busy >&2; exit 3"],
+            stdout=subprocess.PIPE,
+            stderr=log_file,
+        )
+
+    monkeypatch.setattr("dome_voice.runtime.open_arecord", failing_arecord)
+    runtime = VoiceRuntime(
+        replace(load_voice_runtime_config(), wake_cooldown_secs=0.0),
+        wake_model=CountingWakeModel(),
+        wake_key="alexa",
+        vosk_module=FakeVosk(""),
+        stt_model=object(),
+    )
+    with pytest.raises(MicrophoneLost, match=r"3.*device busy"):
+        runtime.next_turn()
+    runtime.close()

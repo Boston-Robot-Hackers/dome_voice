@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 # test_voice_input_node — tests for voice_input's publishing, muting and LLM relay
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-20
-# Updated: 2026-11-20
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import json
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+
+INTENT_BEEP = {"frequency": 400, "duration": 0.1, "volume": 0.5}
+FAIL_BEEP = {"frequency": 200, "duration": 0.2, "volume": 0.6}
+
+
+def beep_settings() -> SimpleNamespace:
+    return SimpleNamespace(
+        beep_intent_freq=INTENT_BEEP["frequency"],
+        beep_intent_duration=INTENT_BEEP["duration"],
+        beep_intent_volume=INTENT_BEEP["volume"],
+        beep_fail_freq=FAIL_BEEP["frequency"],
+        beep_fail_duration=FAIL_BEEP["duration"],
+        beep_fail_volume=FAIL_BEEP["volume"],
+    )
 
 
 def _make_voice_node():
@@ -19,6 +34,7 @@ def _make_voice_node():
         node = vin.VoiceInputNode.__new__(vin.VoiceInputNode)
         node.intent_pub = MagicMock()
         node.state_pub = MagicMock()
+        node.voice_config = beep_settings()
         node.get_logger = MagicMock(return_value=MagicMock())
         return vin, node
 
@@ -64,7 +80,7 @@ def test_process_transcript_known_intent():
     node.publish_state.assert_any_call("PROCESSING")
     node.publish_state.assert_any_call("SPEAKING")
     node.publish_intent.assert_called_once()
-    mock_beep.assert_called_once_with(frequency=330, duration=0.02, device_index=2)
+    mock_beep.assert_called_once_with(**INTENT_BEEP, device_index=2)
 
 
 def test_process_transcript_unknown_intent():
@@ -82,7 +98,7 @@ def test_process_transcript_unknown_intent():
     node.publish_state.assert_any_call("PROCESSING")
     node.publish_state.assert_any_call("SPEAKING")
     node.publish_intent.assert_not_called()
-    mock_beep.assert_called_once_with(frequency=220, duration=0.15, device_index=0)
+    mock_beep.assert_called_once_with(**FAIL_BEEP, device_index=0)
 
 
 def test_process_turn_transcript_path():
@@ -109,7 +125,7 @@ def test_process_turn_empty_plays_beep():
         VoiceInputNode.process_turn(node, VoiceTurn(empty=True))
 
     node.publish_state.assert_called_once_with("SPEAKING")
-    mock_beep.assert_called_once_with(frequency=220, duration=0.15, device_index=0)
+    mock_beep.assert_called_once_with(**FAIL_BEEP, device_index=0)
 
 
 def node_with_config_param(value: str):
