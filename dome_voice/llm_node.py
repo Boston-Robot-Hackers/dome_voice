@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # llm_node — VM side of the LLM path: speech or text → Claude → /intent and a reply
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-20
 # Updated: 2026-12-17
 # Open Source Under MIT license
@@ -12,12 +12,12 @@
   button, say), which skips Whisper.
 
 Both go into one conversation. Each tool call Claude makes is published on
-`/intent` as JSON (source `llm`). **Every input gets exactly one reply** on
+`/intent` as a `dome_mission_msgs/Intent` (source `llm`). **Every input gets exactly one reply** on
 `/voice/llm_reply`, empty when an intent's consumer will do the talking, so
 the robot can tell a slow VM from a missing one.
 
-`/intent` and the reply are plain `std_msgs/String`, so the VM needs only stock
-ROS 2 and this package. Work runs in the subscription callbacks, so inputs
+The reply is a plain `std_msgs/String`. `/intent` is typed, so the VM needs
+`dome_mission_msgs` built as well as this package. Work runs in the subscription callbacks, so inputs
 queue up in order. Parameters: `persona` (required, the persona file),
 `whisper_model` (default `base.en`), `model` (default Claude Haiku).
 
@@ -25,13 +25,13 @@ bl dome_voice remote.launch.py
     bl dome2 station.launch.py                        # with the map view
 """
 
-import json
 import time
 from datetime import datetime
 from pathlib import Path
 
 import anthropic
 import rclpy
+from dome_mission_msgs.msg import Intent
 from faster_whisper import WhisperModel
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -67,7 +67,7 @@ class LlmNode(Node):
         self.whisper = WhisperModel(whisper_model, device="cpu", compute_type="int8")
         self.conversation = Conversation(anthropic.Anthropic(), persona, model)
         self.reply_pub = self.create_publisher(String, "/voice/llm_reply", 10)
-        self.intent_pub = self.create_publisher(String, "/intent", 10)
+        self.intent_pub = self.create_publisher(Intent, "/intent", 10)
         self.create_subscription(
             UInt8MultiArray, "/voice/utterance", self.on_utterance, 10
         )
@@ -117,7 +117,9 @@ class LlmNode(Node):
             f"intents {[intent['name'] for intent in turn.intents]}"
         )
         for intent in turn.intents:
-            self.intent_pub.publish(String(data=json.dumps(intent)))
+            self.intent_pub.publish(
+                Intent(name=intent["name"], source=intent["source"], **intent["slots"])
+            )
         self.publish_reply(turn.reply)
 
     def publish_reply(self, text: str) -> None:

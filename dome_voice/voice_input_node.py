@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # voice_input_node — ROS2 node: wake word, then a command by fixed grammar or by LLM.
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-20
 # Updated: 2026-12-17
 # Open Source Under MIT license
 """`command_path` in the voice YAML picks what happens after the wake word:
 
 - **grammar:** Vosk transcribes against the command table, and the node
-  publishes the matched intent on `/intent`.
+  publishes the matched intent on `/intent` (`dome_mission_msgs/Intent`).
 - **llm:** the captured audio goes to the VM on `/voice/utterance`. The VM
   publishes `/intent` itself, and its spoken reply comes back on
   `/voice/llm_reply`, which this node relays to `/announcement`.
@@ -20,13 +20,13 @@ itself and its beeps never fight speech for the sound card.
 """
 
 import array
-import json
 import os
 import sys
 import threading
 
 import numpy as np
 import rclpy
+from dome_mission_msgs.msg import Intent
 from dome_voice_msgs.msg import Announcement
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.node import Node
@@ -49,7 +49,7 @@ VOICE_STATES = ("IDLE", "LISTENING", "PROCESSING", "SPEAKING")
 class VoiceInputNode(Node):
     def __init__(self):
         super().__init__("voice_input")
-        self.intent_pub = self.create_publisher(String, "/intent", 10)
+        self.intent_pub = self.create_publisher(Intent, "/intent", 10)
         self.state_pub = self.create_publisher(String, "/voice/state", 10)
         self.intent_mapper = IntentMapper()
         self.voice_config = load_voice_runtime_config(self.config_path())
@@ -99,10 +99,10 @@ class VoiceInputNode(Node):
         return path
 
     def publish_intent(self, intent: dict) -> None:
-        msg = String()
-        msg.data = json.dumps(intent)
-        self.intent_pub.publish(msg)
-        self.get_logger().info(f"Intent published: {msg.data}")
+        self.intent_pub.publish(
+            Intent(name=intent["name"], source=intent["source"], **intent["slots"])
+        )
+        self.get_logger().info(f"Intent published: {intent}")
 
     def publish_state(self, state: str) -> None:
         msg = String()

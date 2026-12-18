@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # llm_turn — ROS-free core of the LLM path: audio decoding and the chat with Claude
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-20
 # Updated: 2026-12-17
 # Open Source Under MIT license
@@ -11,7 +11,7 @@ Claude chose through tools. The client is passed in, so tests use a fake and
 this module needs neither `anthropic` nor ROS.
 
 Design points:
-- **One tool per `/intent` that a consumer handles** (dome_control, dome_mission).
+- **One tool per `/intent` that a consumer handles** (dome_mission).
   Calling a tool *is* publishing the intent; the node does that.
 - **One request per turn.** A tool call is not followed by a second request.
   Its `tool_result` is held and sent at the start of the next user message, so
@@ -56,8 +56,8 @@ INTENT_TOOLS = {
     "navigation_go": "Drive to a named place, such as the kitchen.",
     "navigation_cancel": "Cancel the current drive to a place.",
     "describe_scene": "Describe what the robot's camera sees right now.",
-    "list_objects": "List the objects the robot has seen.",
-    "get_status": "Report the robot's status.",
+    "list_objects": "List the objects the robot's camera sees right now.",
+    "get_status": "Report the battery level and what the robot is doing.",
 }
 TOOL_SLOTS = {
     "navigation_go": {"label": {"type": "string", "description": "The place name."}},

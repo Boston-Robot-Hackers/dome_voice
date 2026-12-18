@@ -5,8 +5,8 @@
 ### Status when we left off (2026-12-17)
 
 - **This package no longer uses dome_control** (dome2's TF23.1): announcements are
-  `dome_voice_msgs/Announcement` directly. Not yet heard on the robot: rebuild,
-  then check one spoken announcement.
+  `dome_voice_msgs/Announcement` directly. Heard on the robot 2026-12-17: spoken,
+  logged with its priority, and an empty one stayed silent.
 - **I05 closed:** an empty reply from Claude no longer stops `llm_node`.
 - **I04 to check (user):** unplug the microphone while `voice_input` runs; the log should
   name the cause.

@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # test_voice_input_node — tests for voice_input's publishing, muting and LLM relay
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-20
 # Updated: 2026-12-17
 # Open Source Under MIT license
 
-import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -48,7 +47,7 @@ def test_publish_intent():
     )
     node.intent_pub.publish.assert_called_once()
     msg = node.intent_pub.publish.call_args[0][0]
-    assert json.loads(msg.data) == {"name": "stop", "source": "voice", "slots": {}}
+    assert (msg.name, msg.source, msg.label) == ("stop", "voice", "")
 
 
 def test_publish_state():
