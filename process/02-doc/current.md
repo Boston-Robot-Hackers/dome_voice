@@ -4,13 +4,18 @@
 
 ### Status when we left off (2026-12-17)
 
+- **The robot is on the keyword path for now** (user, 2026-12-17): `command_path:
+  grammar`, wake word "hey marvin". The LLM path stays in the code; that evening the
+  VM's request to Claude failed ("couldn't reach my brain"), cause not found. To go
+  back: `command_path: llm` and `wake_word: hey_jarvis` in `config/voice.yaml`.
+- **`/intent` is now `dome_mission_msgs/Intent`** (dome2 TF23.4), from both
+  `voice_input` and `llm_node`; dome_mission's `mission_node` handles it.
 - **This package no longer uses dome_control** (dome2's TF23.1): announcements are
   `dome_voice_msgs/Announcement` directly. Heard on the robot 2026-12-17: spoken,
   logged with its priority, and an empty one stayed silent.
 - **I05 closed:** an empty reply from Claude no longer stops `llm_node`.
 - **I04 to check (user):** unplug the microphone while `voice_input` runs; the log should
   name the cause.
-- **Coming in dome2's TF23.4:** `/intent` becomes a typed message.
 - Still first here: F15's robot test, below.
 
 ### F15, to test on the Pi (2026-11-22)
@@ -48,7 +53,7 @@ not run on the robot.** Written on the Mac; the session moves to the Pi now.
 ### Before that (2026-11-20)
 
 - **F14 (LLM command path) is in progress.** Done: TF14.0 (the VM node with intent tools), TF14.1 (the on-robot trial), TF14.2 (`voice_input` on the LLM path) and TF14.7 (`bl dome2 remote.launch.py --options "vi vo"` on the VM).
-- **The robot runs `command_path: llm` with `hey_jarvis`.** "hey marvin" and the fixed grammar are off but kept; `command_path: grammar` brings them back.
+- **The LLM path (`command_path: llm`, `hey_jarvis`) is built but switched off** since 2026-12-17; see the status above.
 - **Next: TF14.3**, say "offline" when the VM doesn't answer. **Later, TF14.5:** measure the end of the question to the start of the answer, by stage.
 - **`.claude/` is synced from j3** (2026-11-20), and the docs moved into `process/`. Task steps are now `TFNN.N`, so old notes saying "T04" mean `TFNN.3`.
 
