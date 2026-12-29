@@ -15,7 +15,7 @@ dome_voice gives the robot a spoken interface: it hears commands and turns them 
 The package has two layers:
 
 - **A ROS-free core library** (`runtime.py`, `intent_mapper.py`, `audio_feedback.py`, and future audio modules). No ROS imports; testable with plain pytest and recorded audio.
-- **Two ROS nodes** that wrap the core: `voice_input` (mic → `/intent`) and `speech_output` (`/announcement` → speaker). They hold no voice logic of their own.
+- **Two ROS nodes** that wrap the core: `voice_input` (mic → `/intent`) and `speech_output` (`/announcement` → speaker). They hold no voice logic of their own. `robot.launch.py` starts both, or one with `--unit listen` or `--unit speak` (F16).
 
 ## Pipeline
 

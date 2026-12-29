@@ -23,6 +23,18 @@ python3 -m dome_voice.runtime --trials 5
 ros2 run dome_voice voice_smoke_test --trials 5
 ```
 
+Launch on the robot, after the build:
+
+```bash
+bl dome_voice robot.launch.py                 # pi
+bl dome_voice robot.launch.py --unit speak    # pi
+bl dome_voice robot.launch.py --unit listen   # pi
+```
+
+The first starts both nodes, `speak` only speech output, `listen` only voice
+input. In the DOME stack, dome2 does this: its `base.launch.py` starts `speak`
+and its `pad.launch.py` starts `listen`.
+
 ## Development
 
 ```bash
